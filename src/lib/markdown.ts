@@ -40,6 +40,19 @@ const renderer = {
 
 marked.use({ renderer });
 
+// Um SKILL.md abre com um bloco de metadados YAML entre duas linhas `---`
+// (name, description, compatibility...). O marked não conhece isso e o
+// renderiza como um parágrafo seguido de um título setext gigante, ou seja,
+// o cabeçalho técnico aparece como texto em negrito no topo da página. O
+// bloco só é removido quando está no começo do arquivo, fecha com outra
+// linha `---` e a primeira linha dele parece `chave: valor`, para nunca
+// engolir um README que apenas começa com uma linha horizontal.
+const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n(?=[A-Za-z0-9_-]+:)[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
+
+export function stripFrontmatter(source: string): string {
+  return source.replace(FRONTMATTER, '');
+}
+
 export function renderMarkdownSafe(source: string): string {
-  return marked.parse(source, { async: false, gfm: true, breaks: false }) as string;
+  return marked.parse(stripFrontmatter(source), { async: false, gfm: true, breaks: false }) as string;
 }

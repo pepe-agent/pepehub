@@ -57,4 +57,32 @@ describe('renderMarkdownSafe', () => {
     expect(html).toContain('<table>');
     expect(html).toContain('<td>1</td>');
   });
+
+  it('não mostra o cabeçalho de metadados de um SKILL.md', () => {
+    const html = renderMarkdownSafe(
+      '---\nname: canva-template-image\ndescription: Fills a template. Use when asked.\nmetadata:\n  author: jhonathas\n---\n\n# Canva template to image\n\nTexto.',
+    );
+    expect(html).toContain('<h1>Canva template to image</h1>');
+    expect(html).not.toContain('canva-template-image</');
+    expect(html).not.toContain('description:');
+    expect(html).not.toContain('<h2');
+  });
+
+  it('só remove o bloco do começo, e só quando parece metadados', () => {
+    const semFechar = renderMarkdownSafe('---\nname: x\n\n# Título');
+    expect(semFechar).toContain('name: x');
+
+    const linhaHorizontal = renderMarkdownSafe('---\n\n# Título\n\ntexto\n\n---\n\nfim');
+    expect(linhaHorizontal).toContain('<hr>');
+    expect(linhaHorizontal).toContain('<h1>Título</h1>');
+
+    const noMeio = renderMarkdownSafe('# Título\n\n---\nname: x\n---\n\nfim');
+    expect(noMeio).toContain('name: x');
+  });
+
+  it('aceita fim de linha do Windows e BOM', () => {
+    const html = renderMarkdownSafe('\uFEFF---\r\nname: x\r\n---\r\n\r\n# Título');
+    expect(html).toContain('<h1>Título</h1>');
+    expect(html).not.toContain('name: x');
+  });
 });
