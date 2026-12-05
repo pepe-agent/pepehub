@@ -731,6 +731,7 @@ const versionsWithRequires = versions
       reportSent: t.packageDetail.reportSent,
       reportNetworkError: t.packageDetail.reportNetworkError,
       reportFailedTemplate: t.packageDetail.reportFailedTemplate,
+      locale,
       noReadme: t.packageDetail.noReadme,
       loadFailed: t.packageDetail.loadFailed,
       noFiles: t.packageDetail.noFiles,
@@ -936,7 +937,7 @@ const versionsWithRequires = versions
     const body = document.getElementById('readme-body');
     if (!body || !latestVersion) return;
     try {
-      const res = await fetch(`${apiBase}/versions/${latestVersion}/readme`);
+      const res = await fetch(`${apiBase}/versions/${latestVersion}/readme?locale=${encodeURIComponent(I18N.locale)}`);
       const data = await res.json();
       if (data.found) {
         body.innerHTML = data.html;
