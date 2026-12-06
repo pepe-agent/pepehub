@@ -7,7 +7,26 @@ import { loadVersionArtifact } from '../../../../../../../../lib/packageArtifact
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ params }) => {
+// O README de um plugin pode vir traduzido: README.pt-BR.md, README.pt-PT.md, README.es.md
+// ao lado do README.md em inglês. Vale o idioma pedido; se não houver, o mais próximo
+// (pt-pt cai no pt-br, que é como o resto do Pepe resolve) e por fim o README.md.
+const FALLBACKS: Record<string, string[]> = {
+  'pt-br': ['pt-br'],
+  'pt-pt': ['pt-pt', 'pt-br'],
+  es: ['es'],
+};
+
+function pickPluginReadme<T extends { path: string }>(files: T[], lang: string | null): T | undefined {
+  const root = files.filter((f) => !f.path.includes('/'));
+  for (const tag of FALLBACKS[(lang ?? '').toLowerCase().replace('_', '-')] ?? []) {
+    // README.pt-BR.md, README.pt_br.md, readme.PT-br.md: maiúsculas e - ou _ tanto faz.
+    const found = root.find((f) => f.path.toLowerCase().replace('_', '-') === `readme.${tag}.md`);
+    if (found) return found;
+  }
+  return root.find((f) => f.path.toLowerCase() === 'readme.md');
+}
+
+export const GET: APIRoute = async ({ params, url }) => {
   const name = `${params.owner}/${params.pkg}`;
   const loaded = await loadVersionArtifact(env.DB, env.ARTIFACTS, name, params.version!);
   if ('error' in loaded) return loaded.error;
@@ -28,7 +47,7 @@ export const GET: APIRoute = async ({ params }) => {
           const parts = f.path.split('/');
           return parts.length === 2 && parts[1].toLowerCase() === 'skill.md';
         }))
-      : files.find((f) => !f.path.includes('/') && f.path.toLowerCase() === 'readme.md');
+      : pickPluginReadme(files, url.searchParams.get('lang'));
 
   if (!readmeFile) {
     return json({ found: false, html: null, sourcePath: null });

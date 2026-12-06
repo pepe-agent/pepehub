@@ -718,6 +718,7 @@ const versionsWithRequires = versions
   define:vars={{
     pkgName: pkg.name,
     latestVersionStr: latestVersion?.version ?? null,
+    readmeLang: locale,
     MAX_SUMMARY_LENGTH,
     I18N: {
       savingStatus: t.packageDetail.savingStatus,
@@ -747,6 +748,7 @@ const versionsWithRequires = versions
 >
   window.__pepehubPkgName = pkgName;
   window.__pepehubLatestVersion = latestVersionStr;
+  window.__pepehubReadmeLang = readmeLang;
   window.__pepehubI18n = I18N;
   window.__pepehubMaxSummaryLength = MAX_SUMMARY_LENGTH;
 </script>
@@ -755,6 +757,7 @@ const versionsWithRequires = versions
   const latestVersion = (window as any).__pepehubLatestVersion as string | null;
   const I18N = (window as any).__pepehubI18n as Record<string, string>;
   const MAX_SUMMARY_LENGTH = (window as any).__pepehubMaxSummaryLength as number;
+  const readmeLang = (window as any).__pepehubReadmeLang as string;
   const apiBase = `/api/v1/packages/${pkgName}`;
 
   // Edit form (metadata)
@@ -936,7 +939,7 @@ const versionsWithRequires = versions
     const body = document.getElementById('readme-body');
     if (!body || !latestVersion) return;
     try {
-      const res = await fetch(`${apiBase}/versions/${latestVersion}/readme`);
+      const res = await fetch(`${apiBase}/versions/${latestVersion}/readme?lang=${encodeURIComponent(readmeLang)}`);
       const data = await res.json();
       if (data.found) {
         body.innerHTML = data.html;

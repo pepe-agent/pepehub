@@ -6,6 +6,7 @@ import { seedPackage, seedVersion } from './helpers';
 function ctx(owner: string, pkg: string, version: string) {
   return {
     request: new Request(`http://test/api/v1/packages/${owner}/${pkg}/versions/${version}/readme`),
+    url: new URL(`http://test/api/v1/packages/${owner}/${pkg}/versions/${version}/readme`),
     params: { owner, pkg, version },
   } as any;
 }
@@ -91,6 +92,30 @@ describe('GET /api/v1/packages/<name>/versions/<version>/readme', () => {
     const body: any = await res.json();
     expect(body.found).toBe(true);
     expect(body.html).toContain('Meu plugin');
+  });
+
+  it('usa o README no idioma pedido, e o mais próximo quando falta', async () => {
+    const { packageId, name } = await seedPackage({ ownerHandle: 'readme-i18n-owner', pkgSlug: 'traduzido', kind: 'plugin' });
+    const tarGz = buildTarGz([
+      { path: 'README.md', content: '# English' },
+      { path: 'README.pt-BR.md', content: '# Português do Brasil' },
+      { path: 'README.es.md', content: '# Español' },
+    ]);
+    await seedVersion({ packageId, version: '1.0.0', content: tarGz, r2Key: `test/${name}/1.0.0.tgz` });
+    const [owner, pkg] = name.split('/');
+    const read = async (lang?: string) => {
+      const c = ctx(owner, pkg, '1.0.0');
+      if (lang) c.url = new URL(`http://test/readme?lang=${lang}`);
+      else c.url = new URL('http://test/readme');
+      return ((await (await readmeGet(c)).json()) as any).sourcePath;
+    };
+
+    expect(await read('pt-br')).toBe('README.pt-BR.md');
+    expect(await read('pt-pt')).toBe('README.pt-BR.md');
+    expect(await read('es')).toBe('README.es.md');
+    expect(await read('en')).toBe('README.md');
+    expect(await read()).toBe('README.md');
+    expect(await read('fr')).toBe('README.md');
   });
 
   it('retorna found:false quando o plugin não tem README', async () => {
