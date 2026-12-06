@@ -110,6 +110,46 @@ const returnTo = Astro.url.pathname + Astro.url.search;
         margin: 0 auto;
         padding: 2.75rem 24px 5rem;
       }
+
+      /* Celular: a marca numa linha e os links embaixo, quebrando em quantas linhas precisar,
+         em vez de uma faixa única que passa da tela. O menu fica estático para não comer a
+         tela inteira quando rola. */
+      @media (max-width: 860px) {
+        .nav {
+          position: static;
+        }
+        .nav-inner {
+          flex-wrap: wrap;
+          height: auto;
+          gap: 10px 16px;
+          padding-top: 12px;
+          padding-bottom: 12px;
+        }
+        .nav-links {
+          width: 100%;
+          margin-left: 0;
+          flex-wrap: wrap;
+          gap: 6px 16px;
+        }
+        .nav-links a {
+          font-size: 14px;
+        }
+        .nav-links a.pepe-link {
+          padding-right: 0;
+          border-right: none;
+        }
+        main {
+          padding-top: 1.75rem;
+          padding-bottom: 3rem;
+        }
+      }
+      @media (max-width: 480px) {
+        main,
+        .container {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+      }
     </style>
   </head>
   <body>

@@ -418,9 +418,14 @@ const versionsWithRequires = versions
     align-items: start;
     margin-top: 1.75rem;
   }
+  /* minmax(0, ...) e min-width: 0: uma coluna "1fr" nunca encolhe abaixo do conteúdo mais
+     largo (uma tabela, um bloco de código), e a página inteira passava da tela. */
+  .layout > * {
+    min-width: 0;
+  }
   @media (max-width: 860px) {
     .layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -490,6 +495,13 @@ const versionsWithRequires = versions
   .readme-body :global(table) {
     border-collapse: collapse;
     margin: 0 0 0.9rem;
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .readme-body :global(p),
+  .readme-body :global(li) {
+    overflow-wrap: anywhere;
   }
   .readme-body :global(th),
   .readme-body :global(td) {
