@@ -1,9 +1,10 @@
 ---
 import { useTranslations } from '../i18n/utils';
-import { PEPE_PLUGINS_DOCS_URL, PEPE_SKILLS_DOCS_URL } from '../lib/constants';
+import { pepePluginsDocsUrl, pepeSkillsDocsUrl } from '../lib/constants';
 import Base from '../layouts/Base.astro';
 
-const t = useTranslations(Astro.locals.locale);
+const locale = Astro.locals.locale;
+const t = useTranslations(locale);
 ---
 
 <Base title={t.publishDocs.title}>
@@ -21,8 +22,8 @@ const t = useTranslations(Astro.locals.locale);
   <p>{t.publishDocs.step2Lead1}</p>
   <p>
     {t.publishDocs.step2Lead2}{' '}
-    <a href={PEPE_SKILLS_DOCS_URL} rel="noopener">{t.publishDocs.step2Skills}</a> {t.common.and}
-    <a href={PEPE_PLUGINS_DOCS_URL} rel="noopener">{t.publishDocs.step2Plugins}</a>.
+    <a href={pepeSkillsDocsUrl(locale)} rel="noopener">{t.publishDocs.step2Skills}</a> {t.common.and}
+    <a href={pepePluginsDocsUrl(locale)} rel="noopener">{t.publishDocs.step2Plugins}</a>.
   </p>
 
   <h2>{t.publishDocs.step3Title}</h2>

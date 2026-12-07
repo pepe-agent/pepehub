@@ -21,31 +21,49 @@ export interface PublishManifest {
   source: PublishSource | null;
 }
 
-export type ManifestValidationError = { field: string; message: string };
+export type ManifestValidationError = {
+  field: string;
+  message: string;
+  // Chave do catálogo de src/i18n/apiMessages.ts, para a mensagem sair no idioma de quem publica.
+  key?:
+    | 'manifestMissing'
+    | 'manifestKind'
+    | 'manifestVersion'
+    | 'manifestCategory'
+    | 'manifestSummary'
+    | 'manifestRequires'
+    | 'manifestSource';
+  vars?: Record<string, string | number>;
+};
 
 export function parseManifest(raw: unknown): PublishManifest | ManifestValidationError {
   if (typeof raw !== 'object' || raw === null) {
-    return { field: 'manifest', message: 'manifesto ausente ou inválido' };
+    return { field: 'manifest', message: 'manifesto ausente ou inválido', key: 'manifestMissing' };
   }
   const data = raw as Record<string, unknown>;
 
   if (data.kind !== 'plugin' && data.kind !== 'skill') {
-    return { field: 'kind', message: 'kind precisa ser "plugin" ou "skill"' };
+    return { field: 'kind', message: 'kind precisa ser "plugin" ou "skill"', key: 'manifestKind' };
   }
   if (typeof data.version !== 'string' || !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(data.version)) {
-    return { field: 'version', message: 'version precisa ser um semver válido' };
+    return { field: 'version', message: 'version precisa ser um semver válido', key: 'manifestVersion' };
   }
   if (!isCategory(data.category)) {
-    return { field: 'category', message: 'category ausente ou fora da lista fixa' };
+    return { field: 'category', message: 'category ausente ou fora da lista fixa', key: 'manifestCategory' };
   }
   if (typeof data.summary === 'string' && data.summary.length > MAX_SUMMARY_LENGTH) {
-    return { field: 'summary', message: `summary não pode ter mais de ${MAX_SUMMARY_LENGTH} caracteres` };
+    return {
+      field: 'summary',
+      message: `summary não pode ter mais de ${MAX_SUMMARY_LENGTH} caracteres`,
+      key: 'manifestSummary',
+      vars: { max: MAX_SUMMARY_LENGTH },
+    };
   }
 
   let requiresJson: string | null = null;
   if (data.requires !== undefined) {
     if (typeof data.requires !== 'object' || data.requires === null || Array.isArray(data.requires)) {
-      return { field: 'requires', message: 'requires precisa ser um objeto ({ env, bins })' };
+      return { field: 'requires', message: 'requires precisa ser um objeto ({ env, bins })', key: 'manifestRequires' };
     }
     // Guardado verbatim: o PepeHub não valida se os valores fazem sentido,
     // só quem instala confere presença (ver design.md "Requisitos declarados").
@@ -63,7 +81,7 @@ export function parseManifest(raw: unknown): PublishManifest | ManifestValidatio
       typeof (rawSource as Record<string, unknown>).ref !== 'string' ||
       !(rawSource as Record<string, unknown>).ref
     ) {
-      return { field: 'source', message: 'source precisa ser { repo: "owner/repo", ref: "branch-ou-sha" }' };
+      return { field: 'source', message: 'source precisa ser { repo: "owner/repo", ref: "branch-ou-sha" }', key: 'manifestSource' };
     }
     source = {
       repo: (rawSource as Record<string, unknown>).repo as string,

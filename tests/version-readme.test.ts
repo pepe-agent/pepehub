@@ -118,6 +118,28 @@ describe('GET /api/v1/packages/<name>/versions/<version>/readme', () => {
     expect(await read('fr')).toBe('README.md');
   });
 
+  it('traduz a descrição do plugin pelo manifest', async () => {
+    const manifest = JSON.stringify({
+      name: 'desc',
+      description: 'English text',
+      i18n: { 'pt-BR': { description: 'Texto em português' }, es: { description: 'Texto en español' } },
+    });
+    const tarGz = buildTarGz([{ path: 'manifest.json', content: manifest }, { path: 'README.md', content: '# x' }]);
+    const get = async (owner: string, pkg: string, lang: string) => {
+      const c = ctx(owner, pkg, '1.0.0');
+      c.url = new URL(`http://test/readme?lang=${lang}`);
+      return ((await (await readmeGet(c)).json()) as any).summary;
+    };
+
+    const a = await seedPackage({ ownerHandle: 'desc-same-owner', pkgSlug: 'desc', kind: 'plugin', summary: 'English text' });
+    await seedVersion({ packageId: a.packageId, version: '1.0.0', content: tarGz, r2Key: `test/${a.name}/1.0.0.tgz` });
+    const [ao, ap] = a.name.split('/');
+    expect(await get(ao, ap, 'pt-br')).toBe('Texto em português');
+    expect(await get(ao, ap, 'pt-pt')).toBe('Texto em português');
+    expect(await get(ao, ap, 'es')).toBe('Texto en español');
+    expect(await get(ao, ap, 'en')).toBeNull();
+  });
+
   it('retorna found:false quando o plugin não tem README', async () => {
     const { packageId, name } = await seedPackage({ ownerHandle: 'readme-sem-owner', pkgSlug: 'sem-readme', kind: 'plugin' });
     const tarGz = buildTarGz([{ path: 'manifest.json', content: '{}' }]);

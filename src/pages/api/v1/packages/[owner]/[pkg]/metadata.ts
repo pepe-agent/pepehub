@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { findPackageByName, updatePackageMetadata } from '../../../../../../lib/db';
 import { isCategory } from '../../../../../../lib/categories';
 import { MAX_SUMMARY_LENGTH } from '../../../../../../lib/manifest';
+import { apiError } from '../../../../../../i18n/apiMessages';
 import { errorResponse, json } from '../../../../../../lib/http';
 import { resolveMutationSession } from '../../../../../../lib/session';
 
@@ -13,33 +14,33 @@ export const POST: APIRoute = async ({ params, request }) => {
 
   const session = await resolveMutationSession(request, sessionSecret);
   if (!session) {
-    return errorResponse(401, 'unauthorized', 'Sessão ausente, inválida ou expirada.');
+    return apiError(request, 401, 'unauthorized', 'unauthorized');
   }
 
   const name = `${params.owner}/${params.pkg}`;
   const pkg = await findPackageByName(db, name);
   if (!pkg) {
-    return errorResponse(404, 'not_found', `Pacote "${name}" não encontrado.`);
+    return apiError(request, 404, 'not_found', 'notFound', { name });
   }
   if (pkg.owner_id !== session.ownerId) {
-    return errorResponse(403, 'forbidden', 'Só o dono do pacote pode editar a metadata.');
+    return apiError(request, 403, 'forbidden', 'notOwnerMetadata');
   }
 
   let body: { summary?: unknown; category?: unknown };
   try {
     body = await request.json();
   } catch {
-    return errorResponse(400, 'invalid_body', 'Corpo precisa ser JSON.');
+    return apiError(request, 400, 'invalid_body', 'bodyMustBeJson');
   }
 
   if (!isCategory(body.category)) {
-    return errorResponse(400, 'invalid_category', 'category ausente ou fora da lista fixa.');
+    return apiError(request, 400, 'invalid_category', 'invalidCategory');
   }
   if (body.summary !== null && typeof body.summary !== 'string') {
-    return errorResponse(400, 'invalid_summary', 'summary precisa ser string ou null.');
+    return apiError(request, 400, 'invalid_summary', 'summaryNotString');
   }
   if (typeof body.summary === 'string' && body.summary.length > MAX_SUMMARY_LENGTH) {
-    return errorResponse(400, 'invalid_summary', `summary não pode ter mais de ${MAX_SUMMARY_LENGTH} caracteres.`);
+    return apiError(request, 400, 'invalid_summary', 'summaryTooLong', { max: MAX_SUMMARY_LENGTH });
   }
 
   await updatePackageMetadata(db, pkg.id, { summary: body.summary ?? null, category: body.category });

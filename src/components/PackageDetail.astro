@@ -955,6 +955,9 @@ const versionsWithRequires = versions
       const data = await res.json();
       if (data.found) {
         body.innerHTML = data.html;
+        // Descrição traduzida do manifest do plugin (só vem quando o resumo não foi editado).
+        const summaryEl = document.getElementById('summary-display');
+        if (data.summary && summaryEl) summaryEl.textContent = data.summary;
       } else {
         body.innerHTML = '';
         const p = document.createElement('p');

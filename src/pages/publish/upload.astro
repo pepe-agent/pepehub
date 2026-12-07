@@ -1,7 +1,7 @@
 ---
 import { useTranslations } from '../../i18n/utils';
 import { CATEGORIES } from '../../lib/categories';
-import { categoryLabels } from '../../lib/constants';
+import { categoryLabels, pepePluginsDocsUrl, pepeSkillsDocsUrl } from '../../lib/constants';
 import { MAX_SUMMARY_LENGTH } from '../../lib/manifest';
 import Base from '../../layouts/Base.astro';
 
@@ -20,9 +20,9 @@ const CATEGORY_LABELS = categoryLabels(locale);
   <h2>{t.upload.howToPackageTitle}</h2>
   <p class="lead">
     {t.upload.howToPackageLead1} <a
-      href="https://pepe-agent.com/pt-br/docs/skills"
+      href={pepeSkillsDocsUrl(locale)}
       rel="noopener">{t.upload.howToPackageSkillsLink}</a
-    > {t.common.and} <a href="https://pepe-agent.com/pt-br/docs/plugins" rel="noopener">{t.upload.howToPackagePluginsLink}</a
+    > {t.common.and} <a href={pepePluginsDocsUrl(locale)} rel="noopener">{t.upload.howToPackagePluginsLink}</a
     >{t.upload.howToPackageLead2}
   </p>
 
@@ -32,8 +32,8 @@ const CATEGORY_LABELS = categoryLabels(locale);
       <p>{t.upload.skillExampleLead}</p>
       <div class="terminal">
         <div class="bar"><i></i><i></i><i></i></div>
-        <pre><code>meu-skill.zip
-└── meu-skill.md</code></pre>
+        <pre><code>{t.upload.skillExampleName}.zip
+└── {t.upload.skillExampleName}.md</code></pre>
       </div>
     </div>
 
@@ -42,9 +42,9 @@ const CATEGORY_LABELS = categoryLabels(locale);
       <p>{t.upload.pluginExampleLead}</p>
       <div class="terminal">
         <div class="bar"><i></i><i></i><i></i></div>
-        <pre><code>meu-plugin.tgz
+        <pre><code>{t.upload.pluginExampleName}.tgz
 ├── manifest.json
-└── meu-plugin.exs</code></pre>
+└── {t.upload.pluginExampleName}.exs</code></pre>
       </div>
     </div>
   </div>

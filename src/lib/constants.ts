@@ -3,8 +3,6 @@ import { ui } from '../i18n/ui';
 
 // O PepeHub não duplica a documentação do formato do manifesto, ela mora no
 // site do Pepe (ver proposal.md e specs/browse-site/spec.md).
-export const PEPE_SKILLS_DOCS_URL = 'https://pepe-agent.com/pt-br/docs/skills';
-export const PEPE_PLUGINS_DOCS_URL = 'https://pepe-agent.com/pt-br/docs/plugins';
 export const PEPE_SITE_URL = 'https://pepe-agent.com';
 
 // pepe-agent.com prefixa a URL pelo idioma (inclusive o pt-br, que não é
@@ -19,6 +17,14 @@ const PEPE_SITE_LOCALE_PREFIX: Record<Locale, string> = {
 
 export function pepeSiteUrl(locale: Locale): string {
   return `${PEPE_SITE_URL}/${PEPE_SITE_LOCALE_PREFIX[locale]}`;
+}
+
+export function pepeSkillsDocsUrl(locale: Locale): string {
+  return `${pepeSiteUrl(locale)}/docs/skills`;
+}
+
+export function pepePluginsDocsUrl(locale: Locale): string {
+  return `${pepeSiteUrl(locale)}/docs/plugins`;
 }
 
 // Domínio canônico de produção. O redirect_uri do OAuth do GitHub precisa

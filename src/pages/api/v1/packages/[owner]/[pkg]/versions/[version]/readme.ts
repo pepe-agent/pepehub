@@ -16,9 +16,33 @@ const FALLBACKS: Record<string, string[]> = {
   es: ['es'],
 };
 
+function tagsFor(lang: string | null): string[] {
+  return FALLBACKS[(lang ?? '').toLowerCase().replace('_', '-')] ?? [];
+}
+
+// A descrição do plugin traduzida no manifest (i18n.<idioma>.description). O resumo guardado
+// no hub é um texto só, no idioma de quem publicou; quando o manifest traz a tradução para o
+// idioma da página, ela é a que aparece.
+function translatedSummary(files: { path: string; content: Uint8Array }[], lang: string | null) {
+  const manifest = files.find((f) => f.path === 'manifest.json');
+  if (!manifest) return null;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(manifest.content));
+    const i18n: Record<string, { description?: unknown }> = {};
+    for (const [key, value] of Object.entries(data.i18n ?? {})) i18n[key.toLowerCase().replace('_', '-')] = value as never;
+    for (const tag of tagsFor(lang)) {
+      const text = i18n[tag]?.description;
+      if (typeof text === 'string' && text.trim()) return text;
+    }
+  } catch {
+    // manifest ilegível: fica o resumo original
+  }
+  return null;
+}
+
 function pickPluginReadme<T extends { path: string }>(files: T[], lang: string | null): T | undefined {
   const root = files.filter((f) => !f.path.includes('/'));
-  for (const tag of FALLBACKS[(lang ?? '').toLowerCase().replace('_', '-')] ?? []) {
+  for (const tag of tagsFor(lang)) {
     // README.pt-BR.md, README.pt_br.md, readme.PT-br.md: maiúsculas e - ou _ tanto faz.
     const found = root.find((f) => f.path.toLowerCase().replace('_', '-') === `readme.${tag}.md`);
     if (found) return found;
@@ -54,5 +78,6 @@ export const GET: APIRoute = async ({ params, url }) => {
   }
 
   const source = new TextDecoder().decode(readmeFile.content);
-  return json({ found: true, html: renderMarkdownSafe(source), sourcePath: readmeFile.path });
+  const summary = pkg.kind === 'plugin' ? translatedSummary(files, url.searchParams.get('lang')) : null;
+  return json({ found: true, html: renderMarkdownSafe(source), sourcePath: readmeFile.path, summary });
 };

@@ -8,6 +8,7 @@ export interface UiDictionary {
     skills: string;
     plugins: string;
     official: string;
+    tagline: string;
     docs: string;
     publish: string;
     logout: string;
@@ -73,6 +74,8 @@ export interface UiDictionary {
     formTitle: string;
     fieldName: string;
     namePlaceholder: string;
+    skillExampleName: string;
+    pluginExampleName: string;
     fieldType: string;
     typeSkill: string;
     typePlugin: string;
@@ -178,7 +181,8 @@ export const ui: Record<Locale, UiDictionary> = {
       pepeLink: 'Pepe',
       skills: 'Skills',
       plugins: 'Plugins',
-      official: 'Official',
+      official: 'Oficial',
+      tagline: 'registro',
       docs: 'Docs',
       publish: 'Publicar',
       logout: 'Sair',
@@ -244,6 +248,8 @@ export const ui: Record<Locale, UiDictionary> = {
       formTitle: 'Publicar',
       fieldName: 'Nome do pacote',
       namePlaceholder: 'meu-skill',
+      skillExampleName: 'meu-skill',
+      pluginExampleName: 'meu-plugin',
       fieldType: 'Tipo',
       typeSkill: 'Skill (.zip)',
       typePlugin: 'Plugin (.tgz)',
@@ -279,10 +285,10 @@ export const ui: Record<Locale, UiDictionary> = {
       categoryLabel: 'Categoria',
       tabReadmeSkill: 'SKILL.md',
       tabReadmePlugin: 'README',
-      tabFiles: 'Files',
-      tabDiff: 'Diff',
-      tabVersions: 'Versions',
-      tabRequirements: 'Requirements',
+      tabFiles: 'Arquivos',
+      tabDiff: 'Diferenças',
+      tabVersions: 'Versões',
+      tabRequirements: 'Requisitos',
       loadingLabel: 'Carregando...',
       noVersionYet: 'Nenhuma versão publicada ainda.',
       noReadme: 'Esse pacote não publicou um README/SKILL.md.',
@@ -344,7 +350,8 @@ export const ui: Record<Locale, UiDictionary> = {
       pepeLink: 'Pepe',
       skills: 'Skills',
       plugins: 'Plugins',
-      official: 'Official',
+      official: 'Oficial',
+      tagline: 'registo',
       docs: 'Docs',
       publish: 'Publicar',
       logout: 'Sair',
@@ -410,6 +417,8 @@ export const ui: Record<Locale, UiDictionary> = {
       formTitle: 'Publicar',
       fieldName: 'Nome do pacote',
       namePlaceholder: 'meu-skill',
+      skillExampleName: 'meu-skill',
+      pluginExampleName: 'meu-plugin',
       fieldType: 'Tipo',
       typeSkill: 'Skill (.zip)',
       typePlugin: 'Plugin (.tgz)',
@@ -445,10 +454,10 @@ export const ui: Record<Locale, UiDictionary> = {
       categoryLabel: 'Categoria',
       tabReadmeSkill: 'SKILL.md',
       tabReadmePlugin: 'README',
-      tabFiles: 'Files',
-      tabDiff: 'Diff',
-      tabVersions: 'Versions',
-      tabRequirements: 'Requirements',
+      tabFiles: 'Ficheiros',
+      tabDiff: 'Diferenças',
+      tabVersions: 'Versões',
+      tabRequirements: 'Requisitos',
       loadingLabel: 'A carregar...',
       noVersionYet: 'Ainda nenhuma versão publicada.',
       noReadme: 'Este pacote não publicou um README/SKILL.md.',
@@ -510,7 +519,8 @@ export const ui: Record<Locale, UiDictionary> = {
       pepeLink: 'Pepe',
       skills: 'Skills',
       plugins: 'Plugins',
-      official: 'Official',
+      official: 'Oficial',
+      tagline: 'registro',
       docs: 'Docs',
       publish: 'Publicar',
       logout: 'Salir',
@@ -576,6 +586,8 @@ export const ui: Record<Locale, UiDictionary> = {
       formTitle: 'Publicar',
       fieldName: 'Nombre del paquete',
       namePlaceholder: 'mi-skill',
+      skillExampleName: 'mi-skill',
+      pluginExampleName: 'mi-plugin',
       fieldType: 'Tipo',
       typeSkill: 'Skill (.zip)',
       typePlugin: 'Plugin (.tgz)',
@@ -611,10 +623,10 @@ export const ui: Record<Locale, UiDictionary> = {
       categoryLabel: 'Categoría',
       tabReadmeSkill: 'SKILL.md',
       tabReadmePlugin: 'README',
-      tabFiles: 'Files',
-      tabDiff: 'Diff',
-      tabVersions: 'Versions',
-      tabRequirements: 'Requirements',
+      tabFiles: 'Archivos',
+      tabDiff: 'Diferencias',
+      tabVersions: 'Versiones',
+      tabRequirements: 'Requisitos',
       loadingLabel: 'Cargando...',
       noVersionYet: 'Aún no hay ninguna versión publicada.',
       noReadme: 'Este paquete no publicó un README/SKILL.md.',
@@ -677,6 +689,7 @@ export const ui: Record<Locale, UiDictionary> = {
       skills: 'Skills',
       plugins: 'Plugins',
       official: 'Official',
+      tagline: 'registry',
       docs: 'Docs',
       publish: 'Publish',
       logout: 'Sign out',
@@ -742,6 +755,8 @@ export const ui: Record<Locale, UiDictionary> = {
       formTitle: 'Publish',
       fieldName: 'Package name',
       namePlaceholder: 'my-skill',
+      skillExampleName: 'my-skill',
+      pluginExampleName: 'my-plugin',
       fieldType: 'Type',
       typeSkill: 'Skill (.zip)',
       typePlugin: 'Plugin (.tgz)',

@@ -11,6 +11,7 @@ import {
   setDistTag,
 } from '../../../../../../lib/db';
 import { sha1Hex, sha256Hex } from '../../../../../../lib/hash';
+import { apiError, apiMessage } from '../../../../../../i18n/apiMessages';
 import { errorResponse, json } from '../../../../../../lib/http';
 import { isManifestError, parseManifest } from '../../../../../../lib/manifest';
 import { getReservedName } from '../../../../../../lib/platformAdmin';
@@ -86,10 +87,10 @@ async function resolvePublishIdentity(
 
   const session = await resolveMutationSession(request, sessionSecret);
   if (!session) {
-    return { error: errorResponse(401, 'unauthorized', 'Sessão ausente, inválida ou expirada.') };
+    return { error: apiError(request, 401, 'unauthorized', 'unauthorized') };
   }
   if (!existingPackage && ownerParam.toLowerCase() !== `@${session.handle.toLowerCase()}`) {
-    return { error: errorResponse(403, 'namespace_mismatch', `Você não pode publicar em "${ownerParam}".`) };
+    return { error: apiError(request, 403, 'namespace_mismatch', 'namespaceMismatch', { owner: ownerParam }) };
   }
   return { identity: { ownerId: session.ownerId, handle: session.handle } };
 }
@@ -113,7 +114,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   if (existingPackage && existingPackage.owner_id !== identity.ownerId) {
     // Nome resolvido via renamed_from (redirect de rename/transferência) pra
     // um pacote cujo dono real não é mais quem está chamando.
-    return errorResponse(403, 'namespace_mismatch', `Você não pode publicar em "${ownerParam}".`);
+    return apiError(request, 403, 'namespace_mismatch', 'namespaceMismatch', { owner: ownerParam });
   }
 
   const name = existingPackage?.name ?? `@${identity.handle}/${pkgSlug}`;
@@ -123,7 +124,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     // publish de qualquer um que não seja o destinatário da reserva.
     const reserved = await getReservedName(db, name);
     if (reserved && reserved.reserved_for_owner_id !== identity.ownerId) {
-      return errorResponse(403, 'name_reserved', `"${name}" está reservado.`);
+      return apiError(request, 403, 'name_reserved', 'nameReserved', { name });
     }
   }
 
@@ -131,7 +132,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   try {
     form = await request.formData();
   } catch {
-    return errorResponse(400, 'invalid_body', 'Corpo precisa ser multipart/form-data.');
+    return apiError(request, 400, 'invalid_body', 'bodyMustBeMultipart');
   }
 
   const manifestField = form.get('manifest');
@@ -140,12 +141,16 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   try {
     manifestJson = JSON.parse(String(manifestRaw ?? 'null'));
   } catch {
-    return errorResponse(400, 'invalid_manifest', 'manifest precisa ser um JSON válido.');
+    return apiError(request, 400, 'invalid_manifest', 'manifestNotJson');
   }
 
   const manifest = parseManifest(manifestJson);
   if (isManifestError(manifest)) {
-    return errorResponse(400, 'invalid_manifest', `${manifest.field}: ${manifest.message}`);
+    return errorResponse(
+      400,
+      'invalid_manifest',
+      `${manifest.field}: ${manifest.key ? apiMessage(request, manifest.key, manifest.vars) : manifest.message}`,
+    );
   }
 
   const kind = existingPackage?.kind ?? manifest.kind;
@@ -153,7 +158,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   if (existingPackage) {
     const existingVersion = await findVersion(db, existingPackage.id, manifest.version);
     if (existingVersion) {
-      return errorResponse(409, 'version_exists', `Versão ${manifest.version} já publicada.`);
+      return apiError(request, 409, 'version_exists', 'versionExists', { version: manifest.version });
     }
   }
 
@@ -182,14 +187,14 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   } else {
     const artifact = form.get('artifact');
     if (!(artifact instanceof Blob) || artifact.size === 0) {
-      return errorResponse(400, 'invalid_artifact', 'artifact precisa ser um arquivo (tarball ou zip).');
+      return apiError(request, 400, 'invalid_artifact', 'artifactMissing');
     }
     artifactBuffer = await artifact.arrayBuffer();
     contentType = artifact.type || 'application/octet-stream';
 
     if (!matchesArchiveFormat(artifactBuffer, kind)) {
       const expected = kind === 'plugin' ? 'tarball (.tgz)' : 'zip (.zip)';
-      return errorResponse(400, 'invalid_artifact_format', `O arquivo enviado não parece ser um ${expected} válido.`);
+      return apiError(request, 400, 'invalid_artifact_format', 'artifactFormat', { expected });
     }
   }
 
@@ -230,7 +235,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (message.includes('UNIQUE')) {
-      return errorResponse(409, 'version_exists', `Versão ${manifest.version} já publicada.`);
+      return apiError(request, 409, 'version_exists', 'versionExists', { version: manifest.version });
     }
     throw err;
   }
