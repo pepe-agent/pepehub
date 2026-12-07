@@ -3,43 +3,15 @@ import { env } from 'cloudflare:workers';
 import { extractPackageFiles } from '../../../../../../../../lib/archive';
 import { json } from '../../../../../../../../lib/http';
 import { renderMarkdownSafe } from '../../../../../../../../lib/markdown';
+import { setSummaryI18n } from '../../../../../../../../lib/db';
+import { extractSummaryI18n, tagsFor, translatedSummaryFrom } from '../../../../../../../../lib/packageI18n';
 import { loadVersionArtifact } from '../../../../../../../../lib/packageArtifact';
 
 export const prerender = false;
 
 // O README de um plugin pode vir traduzido: README.pt-BR.md, README.pt-PT.md, README.es.md
 // ao lado do README.md em inglês. Vale o idioma pedido; se não houver, o mais próximo
-// (pt-pt cai no pt-br, que é como o resto do Pepe resolve) e por fim o README.md.
-const FALLBACKS: Record<string, string[]> = {
-  'pt-br': ['pt-br'],
-  'pt-pt': ['pt-pt', 'pt-br'],
-  es: ['es'],
-};
-
-function tagsFor(lang: string | null): string[] {
-  return FALLBACKS[(lang ?? '').toLowerCase().replace('_', '-')] ?? [];
-}
-
-// A descrição do plugin traduzida no manifest (i18n.<idioma>.description). O resumo guardado
-// no hub é um texto só, no idioma de quem publicou; quando o manifest traz a tradução para o
-// idioma da página, ela é a que aparece.
-function translatedSummary(files: { path: string; content: Uint8Array }[], lang: string | null) {
-  const manifest = files.find((f) => f.path === 'manifest.json');
-  if (!manifest) return null;
-  try {
-    const data = JSON.parse(new TextDecoder().decode(manifest.content));
-    const i18n: Record<string, { description?: unknown }> = {};
-    for (const [key, value] of Object.entries(data.i18n ?? {})) i18n[key.toLowerCase().replace('_', '-')] = value as never;
-    for (const tag of tagsFor(lang)) {
-      const text = i18n[tag]?.description;
-      if (typeof text === 'string' && text.trim()) return text;
-    }
-  } catch {
-    // manifest ilegível: fica o resumo original
-  }
-  return null;
-}
-
+// (pt-pt cai no pt-br) e por fim o README.md.
 function pickPluginReadme<T extends { path: string }>(files: T[], lang: string | null): T | undefined {
   const root = files.filter((f) => !f.path.includes('/'));
   for (const tag of tagsFor(lang)) {
@@ -78,6 +50,13 @@ export const GET: APIRoute = async ({ params, url }) => {
   }
 
   const source = new TextDecoder().decode(readmeFile.content);
-  const summary = pkg.kind === 'plugin' ? translatedSummary(files, url.searchParams.get('lang')) : null;
+  // Pacote publicado antes da coluna summary_i18n: calcula agora e guarda, para as listas
+  // também passarem a sair traduzidas.
+  let summaryI18n = pkg.summary_i18n;
+  if (pkg.kind === 'plugin' && summaryI18n === null) {
+    summaryI18n = extractSummaryI18n(files);
+    await setSummaryI18n(env.DB, pkg.id, summaryI18n);
+  }
+  const summary = pkg.kind === 'plugin' ? translatedSummaryFrom(summaryI18n, url.searchParams.get('lang')) : null;
   return json({ found: true, html: renderMarkdownSafe(source), sourcePath: readmeFile.path, summary });
 };

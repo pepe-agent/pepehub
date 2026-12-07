@@ -4,6 +4,7 @@ import { CATEGORIES } from '../lib/categories';
 import { categoryLabels } from '../lib/constants';
 import type { PackageRow, PackageVersionRow } from '../lib/db';
 import { MAX_SUMMARY_LENGTH } from '../lib/manifest';
+import { localizedSummary } from '../lib/packageI18n';
 import type { SessionPayload } from '../lib/session';
 import { serializeVersion } from '../lib/serialize';
 
@@ -79,7 +80,7 @@ const versionsWithRequires = versions
     <span id="category-display" class="badge">{CATEGORY_LABELS[pkg.category] ?? pkg.category}</span>
     <span>{pkg.downloads_count} {t.packageDetail.downloads}</span>
   </p>
-  <p id="summary-display" class="summary">{pkg.summary ?? ''}</p>
+  <p id="summary-display" class="summary">{localizedSummary(pkg, locale) ?? ''}</p>
 
   {
     isOwner && (

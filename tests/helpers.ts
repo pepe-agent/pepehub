@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { gzipSync } from 'fflate';
 import { createSessionToken } from '../src/lib/session';
 
 // Module state is re-evaluated per test, but D1 storage persists across tests
@@ -113,3 +114,40 @@ export async function seedVersion(params: {
 
   return { sha256, sizeBytes: bytes.byteLength };
 }
+
+// Monta um .tgz de verdade (tar + gzip) para os testes que precisam ler arquivos do pacote.
+function buildTarEntry(path: string, content: Uint8Array): Uint8Array {
+  const header = new Uint8Array(512);
+  const encoder = new TextEncoder();
+  header.set(encoder.encode(path), 0);
+  header.set(encoder.encode('0000644'), 100);
+  header.set(encoder.encode('0000000'), 108);
+  header.set(encoder.encode('0000000'), 116);
+  header.set(encoder.encode(content.length.toString(8).padStart(11, '0')), 124);
+  header.set(encoder.encode('00000000000'), 136);
+  header[156] = '0'.charCodeAt(0);
+  header.set(encoder.encode('ustar'), 257);
+  header.set(new Uint8Array(8).fill(32), 148);
+  let sum = 0;
+  for (const b of header) sum += b;
+  header.set(encoder.encode(sum.toString(8).padStart(6, '0') + '\0 '), 148);
+  const paddedContentLength = Math.ceil(content.length / 512) * 512;
+  const block = new Uint8Array(512 + paddedContentLength);
+  block.set(header, 0);
+  block.set(content, 512);
+  return block;
+}
+
+export function buildTarGz(files: { path: string; content: string }[]): Uint8Array {
+  const encoder = new TextEncoder();
+  const parts = files.map((f) => buildTarEntry(f.path, encoder.encode(f.content)));
+  const totalSize = parts.reduce((sum, p) => sum + p.length, 0) + 1024;
+  const tar = new Uint8Array(totalSize);
+  let offset = 0;
+  for (const part of parts) {
+    tar.set(part, offset);
+    offset += part.length;
+  }
+  return gzipSync(tar);
+}
+

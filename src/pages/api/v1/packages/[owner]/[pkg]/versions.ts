@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { matchesArchiveFormat } from '../../../../../../lib/archive';
+import { extractPackageFiles, matchesArchiveFormat } from '../../../../../../lib/archive';
 import {
   createPackage,
   findOwnerById,
@@ -9,11 +9,13 @@ import {
   insertVersion,
   listVersions,
   setDistTag,
+  setSummaryI18n,
 } from '../../../../../../lib/db';
 import { sha1Hex, sha256Hex } from '../../../../../../lib/hash';
 import { apiError, apiMessage } from '../../../../../../i18n/apiMessages';
 import { errorResponse, json } from '../../../../../../lib/http';
 import { isManifestError, parseManifest } from '../../../../../../lib/manifest';
+import { extractSummaryI18n } from '../../../../../../lib/packageI18n';
 import { getReservedName } from '../../../../../../lib/platformAdmin';
 import { enqueueScan } from '../../../../../../lib/scanning';
 import { bearerToken, resolveMutationSession } from '../../../../../../lib/session';
@@ -241,6 +243,12 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   }
 
   await setDistTag(db, pkg.id, manifest.tag, manifest.version);
+
+  // As descrições traduzidas do manifest do plugin, para listas e cards no idioma da página.
+  // Só a versão que passou a ser a mais recente (tag latest) manda.
+  if (kind === 'plugin' && manifest.tag === 'latest') {
+    await setSummaryI18n(db, pkg.id, extractSummaryI18n(extractPackageFiles(artifactBuffer, kind)));
+  }
 
   // Fora do caminho crítico (design.md "Varredura de segurança"). O publish
   // já respondeu antes da varredura terminar.

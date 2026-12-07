@@ -15,6 +15,8 @@ export interface PackageRow {
   name: string;
   owner_id: number;
   summary: string | null;
+  // JSON { idioma: descrição traduzida } do manifest; NULL = ainda não calculada (ver migration 0012).
+  summary_i18n: string | null;
   category: string;
   official: number;
   downloads_count: number;
@@ -173,6 +175,10 @@ export async function updatePackageMetadata(
     .prepare('UPDATE packages SET summary = ?, category = ?, updated_at = ? WHERE id = ?')
     .bind(params.summary, params.category, now(), packageId)
     .run();
+}
+
+export async function setSummaryI18n(db: D1Database, packageId: number, json: string): Promise<void> {
+  await db.prepare('UPDATE packages SET summary_i18n = ? WHERE id = ?').bind(json, packageId).run();
 }
 
 export async function incrementDownloadCount(db: D1Database, packageId: number): Promise<void> {

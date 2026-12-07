@@ -2,6 +2,7 @@
 import { useTranslations } from '../i18n/utils';
 import { categoryLabels } from '../lib/constants';
 import type { SearchResultItem } from '../lib/db';
+import { localizedSummary } from '../lib/packageI18n';
 
 interface Props {
   items: SearchResultItem[];
@@ -86,7 +87,7 @@ const moreHref = `/?category=${category}&kind=${kind}`;
                     <strong>{item.name}</strong>
                     <span class="handle">@{item.owner_handle}</span>
                   </span>
-                  <p class="summary">{item.summary ?? t.related.noSummary}</p>
+                  <p class="summary">{localizedSummary(item, Astro.locals.locale) ?? t.related.noSummary}</p>
                 </span>
                 <span class="downloads">{item.downloads_count.toLocaleString(Astro.locals.locale)}</span>
               </a>
